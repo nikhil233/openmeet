@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+  server:
+    build:
+      context: ./packages/server
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+      - "40000-40100:40000-40100/udp"
+    environment:
+      NODE_ID: "node-1"
+      PORT: "3000"
+      JWT_SECRET: "dev-secret-change-this-in-production-now"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      DATABASE_URL: "postgresql://openmeet:openmeet@postgres:5432/openmeet"
+      MEDIASOUP_NUM_WORKERS: "2"
+      MEDIASOUP_RTC_MIN_PORT: "40000"
+      MEDIASOUP_RTC_MAX_PORT: "40100"
+      MEDIASOUP_ANNOUNCED_IP: "127.0.0.1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: openmeet
+      POSTGRES_PASSWORD: openmeet
+      POSTGRES_DB: openmeet
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openmeet"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: openmeet
+      MINIO_ROOT_PASSWORD: openmeet123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  postgres_data:
+  minio_data:
