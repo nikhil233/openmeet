@@ -2,10 +2,7 @@ import express from 'express'
 import type { Pool } from 'pg'
 import type { RoomManager } from './rooms/RoomManager'
 import type { WorkerManager } from './workers/WorkerManager'
-import { makeRequireApiKey } from './middleware/auth'
-import { createRoomsRouter } from './api/rooms'
-import { createTokensRouter } from './api/tokens'
-import { createAdminRouter } from './api/admin'
+import { createApiRouter } from './routes'
 
 interface AppDeps {
   roomManager: RoomManager
@@ -18,12 +15,7 @@ interface AppDeps {
 export function createApp(deps: AppDeps): express.Application {
   const app = express()
   app.use(express.json())
-
-  const requireApiKey = makeRequireApiKey(deps.pool)
-
-  app.use('/api/v1/rooms', requireApiKey, createRoomsRouter(deps.roomManager))
-  app.use('/api/v1/rooms', requireApiKey, createTokensRouter(deps.roomManager, deps.jwtSecret))
-  app.use('/api/v1/admin', requireApiKey, createAdminRouter(deps.roomManager, deps.nodeId, deps.workerManager))
+  app.use('/api/v1', createApiRouter(deps))
 
   app.use(
     (err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
