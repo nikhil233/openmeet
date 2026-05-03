@@ -11,7 +11,7 @@ export class RoomManager {
     private readonly registry: RoomRegistry,
     private readonly nodeId: string,
     private readonly roomTtlSeconds: number,
-    private readonly mediaCodecs: mediasoup.types.RtpCodecCapability[],
+    private readonly mediaCodecs: mediasoup.types.RouterRtpCodecCapability[],
   ) {}
 
   async createRoom(roomId: string): Promise<Room> {
